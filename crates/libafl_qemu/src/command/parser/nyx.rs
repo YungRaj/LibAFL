@@ -1,4 +1,4 @@
-use std::{ffi::CStr, sync::OnceLock};
+use std::sync::OnceLock;
 
 use enum_map::EnumMap;
 use libafl::{executors::ExitKind, inputs::HasTargetBytes};
@@ -35,16 +35,25 @@ fn nyx_arg_reg() -> Regs {
 
 fn get_guest_string(qemu: Qemu, string_ptr_reg: Regs) -> Result<String, CommandError> {
     let str_addr = qemu.read_reg(string_ptr_reg)? as GuestVirtAddr;
+    let max_len = bindings::HPRINTF_MAX_SIZE as usize;
+    let mut msg = Vec::with_capacity(256);
+    let mut offset = 0usize;
 
-    let mut msg_chunk: [u8; bindings::HPRINTF_MAX_SIZE as usize] =
-        [0; bindings::HPRINTF_MAX_SIZE as usize];
-    qemu.read_mem(str_addr.try_into().unwrap(), &mut msg_chunk)?;
+    while offset < max_len {
+        let cur_addr = str_addr.wrapping_add(offset as GuestVirtAddr);
+        let page_rem = 4096usize - ((cur_addr as usize) & 0xfff);
+        let chunk_len = page_rem.min(max_len - offset);
+        let mut buf = vec![0u8; chunk_len];
+        qemu.read_mem(cur_addr.try_into().unwrap(), &mut buf)?;
+        if let Some(nul_pos) = buf.iter().position(|&b| b == 0) {
+            msg.extend_from_slice(&buf[..nul_pos]);
+            return Ok(String::from_utf8_lossy(&msg).into_owned());
+        }
+        msg.extend_from_slice(&buf);
+        offset += chunk_len;
+    }
 
-    Ok(CStr::from_bytes_until_nul(&msg_chunk)
-        .unwrap()
-        .to_str()
-        .unwrap()
-        .to_string())
+    Ok(String::from_utf8_lossy(&msg).into_owned())
 }
 
 pub static EMU_EXIT_KIND_MAP: OnceLock<EnumMap<NativeExitKind, Option<ExitKind>>> = OnceLock::new();
