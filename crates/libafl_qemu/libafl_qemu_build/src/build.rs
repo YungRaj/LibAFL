@@ -11,7 +11,7 @@ use crate::cargo_add_rpath;
 
 pub const LIBAFL_QEMU_GIT_URL: &str = "https://github.com/YungRaj/qemu-libafl-bridge";
 pub const LIBAFL_QEMU_DIRNAME: &str = "qemu-libafl-bridge";
-pub const LIBAFL_QEMU_GIT_REV: &str = "dede5df65b250f546f1b699623dbfbdfd8193689";
+pub const LIBAFL_QEMU_GIT_REV: &str = "9d64d9cdca5666681c0ccfc419c65dba34ce8dc9";
 
 pub struct BuildResult {
     pub qemu_path: PathBuf,
