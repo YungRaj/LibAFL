@@ -22,6 +22,17 @@ use crate::{
     sync_exit::ExitArgs,
 };
 
+fn nyx_arg_reg() -> Regs {
+    #[cfg(cpu_target = "aarch64")]
+    {
+        Regs::X2
+    }
+    #[cfg(not(cpu_target = "aarch64"))]
+    {
+        Regs::Rcx
+    }
+}
+
 fn get_guest_string(qemu: Qemu, string_ptr_reg: Regs) -> Result<String, CommandError> {
     let str_addr = qemu.read_reg(string_ptr_reg)? as GuestVirtAddr;
 
@@ -72,7 +83,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let payload_addr = qemu.read_reg(Regs::Rcx).unwrap() as GuestVirtAddr;
+        let payload_addr = qemu.read_reg(nyx_arg_reg()).unwrap() as GuestVirtAddr;
 
         Ok(GetPayloadCommand::new(payload_addr))
     }
@@ -114,7 +125,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let allowed_range_addr = qemu.read_reg(Regs::Rcx)? as GuestVirtAddr;
+        let allowed_range_addr = qemu.read_reg(nyx_arg_reg())? as GuestVirtAddr;
 
         // # Safety
         // Range submit is represented with an array of 3 u64 in the Nyx API.
@@ -180,7 +191,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let msg = get_guest_string(qemu, Regs::Rcx)?;
+        let msg = get_guest_string(qemu, nyx_arg_reg())?;
 
         Ok(UserAbortCommand::new(msg))
     }
@@ -242,7 +253,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let host_config_addr = qemu.read_reg(Regs::Rcx)? as GuestVirtAddr;
+        let host_config_addr = qemu.read_reg(nyx_arg_reg())? as GuestVirtAddr;
 
         Ok(GetHostConfigCommand::new(QemuMemoryChunk::virt(
             host_config_addr,
@@ -266,7 +277,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let agent_config_addr = qemu.read_reg(Regs::Rcx)? as GuestVirtAddr;
+        let agent_config_addr = qemu.read_reg(nyx_arg_reg())? as GuestVirtAddr;
 
         // # Safety
         // We use the C struct directly to get the agent config
@@ -290,7 +301,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let msg = get_guest_string(qemu, Regs::Rcx)?;
+        let msg = get_guest_string(qemu, nyx_arg_reg())?;
 
         Ok(PrintfCommand::new(msg))
     }
@@ -313,7 +324,7 @@ where
         qemu: Qemu,
         _arch_regs_map: &'static EnumMap<ExitArgs, Regs>,
     ) -> Result<Self::OutputCommand, CommandError> {
-        let map_virt_addr = qemu.read_reg(Regs::Rcx)? as GuestVirtAddr;
+        let map_virt_addr = qemu.read_reg(nyx_arg_reg())? as GuestVirtAddr;
         let guest_coverage_map: [u8; EDGES_MAP_DEFAULT_SIZE] = unsafe { qemu.read_mem_val(map_virt_addr as u64)? };
 
         Ok(SetCoverageMapCommand::new(map_virt_addr as u64, guest_coverage_map))

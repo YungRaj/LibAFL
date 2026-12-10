@@ -111,8 +111,12 @@ macro_rules! define_nyx_command_manager {
                 #[deny(unreachable_patterns)]
                 fn parse(&self, qemu: Qemu) -> Result<Self::Commands, CommandError> {
                     let arch_regs_map: &'static EnumMap<ExitArgs, Regs> = get_exit_arch_regs();
-                    let nyx_backdoor = qemu.read_reg(Regs::Rax)? as c_uint;
-                    let cmd_id = qemu.read_reg(Regs::Rbx)? as c_uint;
+                    #[cfg(cpu_target = "aarch64")]
+                    let (backdoor_reg, cmd_reg) = (Regs::X0, Regs::X1);
+                    #[cfg(not(cpu_target = "aarch64"))]
+                    let (backdoor_reg, cmd_reg) = (Regs::Rax, Regs::Rbx);
+                    let nyx_backdoor = qemu.read_reg(backdoor_reg)? as c_uint;
+                    let cmd_id = qemu.read_reg(cmd_reg)? as c_uint;
 
                     // Check nyx backdoor correctness
                     debug_assert_eq!(nyx_backdoor, 0x1f);

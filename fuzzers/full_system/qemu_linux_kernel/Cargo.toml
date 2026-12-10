@@ -8,8 +8,10 @@ authors = [
 edition = "2021"
 
 [features]
-default = ["nyx"]
+default = ["nyx", "x86_64"]
 shared = ["libafl_qemu/shared"]
+x86_64 = ["libafl_qemu/x86_64"]
+aarch64 = ["libafl_qemu/aarch64"]
 
 nyx = []
 
@@ -23,7 +25,6 @@ codegen-units = 1
 libafl = { path = "../../../crates/libafl" }
 libafl_bolts = { path = "../../../crates/libafl_bolts" }
 libafl_qemu = { path = "../../../crates/libafl_qemu", default-features = false, features = [
-  "x86_64",
   "systemmode",
   #"paranoid_debug"
 ] }
